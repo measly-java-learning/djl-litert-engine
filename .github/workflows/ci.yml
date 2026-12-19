@@ -1,0 +1,68 @@
+name: CI
+
+on:
+  push:
+    branches: [ "main" ]
+  pull_request:
+    branches: [ "main" ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # There is nothing native to compile, so every platform uses the plain GitHub runner. Each one
+  # downloads Google's LiteRT library, checks it against its pinned SHA-256, and runs the tests.
+  build:
+    name: build (${{ matrix.platform }})
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: linux-x86_64
+            runner: ubuntu-latest
+          - platform: linux-aarch64
+            runner: ubuntu-24.04-arm
+          - platform: macos-arm64
+            runner: macos-15
+          - platform: windows-x86_64
+            runner: windows-latest
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v6.3.0
+        with:
+          distribution: zulu
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v6.4.1
+      - name: Build and test
+        shell: bash
+        run: ./gradlew build nativeJars
+
+  bindings:
+    # Fails when the committed ffi package differs from what jextract generates from LiteRT's headers
+    # for the version in litert-binaries.properties. Run tools/generate_bindings.py to fix.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: python3 tools/generate_bindings.py --check
+
+  lockfile:
+    # Fails when .github/workflows/actions.lock is out of sync with the workflows, or when a locked
+    # commit no longer verifies upstream. Run `gh actions-lock` locally to fix.
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - run: gh extension install github/gh-actions-lock --pin v0.5.1
+      - run: gh actions-lock --verify
