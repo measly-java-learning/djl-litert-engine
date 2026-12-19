@@ -40,7 +40,8 @@ Set `LITERT_LIBRARY_PATH` to use a different LiteRT library.
 ./gradlew build nativeJars
 ```
 
-This needs JDK 25. `build/libs` gets one pure-Java jar and one jar per platform holding only Google's library.
+This needs JDK 25. `build/libs` gets one pure-Java jar and one jar per platform holding only Google's library and its
+license notices.
 An application needs the Java jar and the jar for its platform.
 
 To also test real models, pass a folder containing `<name>.tflite`, `<name>.in.bin` and `<name>.ref.bin`
@@ -52,15 +53,29 @@ To also test real models, pass a folder containing `<name>.tflite`, `<name>.in.b
 
 ## Bump LiteRT
 
-1. Update the version and all four hashes in `litert-binaries.properties`.
+1. Update the version, all four library hashes, and the URL and hash for the notices in `litert-binaries.properties`.
 2. Run `tools/generate_bindings.py` and review the diff in `ffi`. No diff means none of the declarations this engine uses
    changed. Most signature changes, such as the one LiteRT 2.1.6 made to `LiteRtCreateModelFromFile`, then fail to compile.
    Read any diff anyway: two swapped arguments of the same type would still compile.
 3. Update the version expected by `engineIsRegistered`, and open a pull request. CI runs the unit tests on every platform.
 4. Run `BigModelTest` yourself (see Build). CI has no large models, and no other test checks `numThreads`.
+5. If the build reports a component without a notice, add it (see Licenses).
 
 `tools/generate_bindings.py --check` confirms that the committed bindings match Google's headers. It needs Python 3.12 or
 later, and runs on macOS arm64 and Linux x86_64.
+
+## Licenses
+
+This engine is under the Apache License 2.0. Each platform jar has the license and third-party notices for Google's library
+in `META-INF/licenses/litert`. Google publishes none next to its desktop libraries, so the build takes them from Google's
+Android package of the same LiteRT version, pinned by SHA-256.
+
+Google's file covers far more than this library contains, including a copy of the GPL, so license scanners may flag the jars.
+It also lacks two components that are in the library, FarmHash and libunwind. Their licenses are in [`notices`](notices).
+
+[`notices/components.properties`](notices/components.properties) lists every component identified so far and where its notice
+is. The build fails if one of those notices is missing, or if a library contains a `third_party` source path that is not
+listed. It cannot detect a new component that leaves no such path, as XNNPACK and Eigen do not.
 
 ## Limits
 
@@ -92,5 +107,5 @@ comes from making two fewer native calls per prediction.
 
 - No real model has been run on Windows x86_64 or Linux aarch64.
 - Google publishes no build attestation for these binaries. The hashes prove which file was shipped, not how it was built.
-- The platform jars need LiteRT's license and any third-party notices. The notices have not been collected.
+- The list of third-party components was worked out from the binaries and LiteRT's source, not confirmed by Google.
 - There is no publishing setup.
