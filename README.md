@@ -56,7 +56,8 @@ To also test real models, pass a folder containing `<name>.tflite`, `<name>.in.b
 2. Run `tools/generate_bindings.py` and review the diff in `ffi`. No diff means none of the declarations this engine uses
    changed. Most signature changes, such as the one LiteRT 2.1.6 made to `LiteRtCreateModelFromFile`, then fail to compile.
    Read any diff anyway: two swapped arguments of the same type would still compile.
-3. Update the version expected by `engineIsRegistered`, and run the tests on every platform.
+3. Update the version expected by `engineIsRegistered`, and open a pull request. CI runs the unit tests on every platform.
+4. Run `BigModelTest` yourself (see Build). CI has no large models, and no other test checks `numThreads`.
 
 `tools/generate_bindings.py --check` confirms that the committed bindings match Google's headers. It needs Python 3.12 or
 later, and runs on macOS arm64 and Linux x86_64.
@@ -76,6 +77,9 @@ later, and runs on macOS arm64 and Linux x86_64.
 
 ## Checked so far
 
+CI runs the unit tests on Linux x86_64 and aarch64, macOS arm64 and Windows x86_64. Real models have only been run on macOS
+arm64 and Linux x86_64.
+
 Tested on macOS arm64 and Linux x86_64 on 2026-12-18 with LiteRT 2.5.0. On a Ryzen 7 5800XT, MobileNetV2 and ResNet50
 (fp32 and int8) and ViT-B/16 (fp32) gave byte-identical outputs to Google's Python API. Median latency was within 6% of it
 either way, at 1 and 8 threads.
@@ -86,7 +90,7 @@ comes from making two fewer native calls per prediction.
 
 ## Before a release
 
-- Windows x86_64 and Linux aarch64 are packaged but untested.
+- No real model has been run on Windows x86_64 or Linux aarch64.
 - Google publishes no build attestation for these binaries. The hashes prove which file was shipped, not how it was built.
 - The platform jars need LiteRT's license and any third-party notices. The notices have not been collected.
-- There is no CI and no publishing setup.
+- There is no publishing setup.

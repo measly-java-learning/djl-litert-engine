@@ -1,0 +1,26 @@
+version: 2
+updates:
+
+  # Check for updates to GitHub Actions. Dependabot also updates .github/workflows/actions.lock.
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    groups:
+      github-actions:
+        patterns:
+          - "*"
+
+  # Check for updates to Gradle dependencies. Versions are centralised in gradle/libs.versions.toml.
+  # Minor and patch updates are grouped into one PR; majors arrive one per PR. DJL is compileOnly, so
+  # these PRs change what the engine is built and tested against, not what consumers resolve.
+  # LiteRT itself is not covered: see "Bump LiteRT" in README.md.
+  - package-ecosystem: "gradle"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    groups:
+      gradle-minor-and-patch:
+        update-types:
+          - "minor"
+          - "patch"
